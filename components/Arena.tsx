@@ -31,6 +31,7 @@ export function Arena({ s: ps, me, onFicha }: { s: PublicState; me?: string | nu
   const s = asState(ps);
   const stage = useRef<HTMLDivElement>(null);
   const arena = useRef<HTMLDivElement>(null);
+  const nextChip = useRef(0);
   const [maxW, setMaxW] = useState<number | null>(null);
   const [mute, setMute] = useState(false);
   const screen = useRef<HTMLDivElement>(null);
@@ -131,7 +132,11 @@ export function Arena({ s: ps, me, onFicha }: { s: PublicState; me?: string | nu
         const from = pointOf(seats.current[b.leaderId], "top");
         const to = pointOf(screen.current);
         const id = `c${b.at}-${i}`;
-        const delay = i * 280;
+        // Uma ficha por vez: cada lance espera a anterior sair, mesmo vindo em atualizações diferentes.
+        const nowMs = Date.now();
+        const launch = Math.max(nowMs, nextChip.current);
+        nextChip.current = launch + 420;
+        const delay = launch - nowMs;
         timers.push(
           setTimeout(() => {
             sfxChip(b.amount);
@@ -139,16 +144,16 @@ export function Arena({ s: ps, me, onFicha }: { s: PublicState; me?: string | nu
             if (from && to) setChips((c) => [...c, { id, amount: b.amount, leaderId: b.leaderId, from, d: { x: to.x - from.x, y: to.y - from.y } }]);
           }, delay),
         );
-        timers.push(setTimeout(() => sfxBid(b.amount), delay + 1050));
+        // O número do telão só muda quando a ficha chega nele.
+        timers.push(
+          setTimeout(() => {
+            sfxBid(b.amount);
+            if (latest.current.current?.playerId !== cur.playerId) return;
+            setShown((sh) => (sh.playerId === cur.playerId && sh.bid && sh.bid.amount >= b.amount ? sh : { playerId: cur.playerId, bid: b }));
+          }, delay + 1050),
+        );
         timers.push(setTimeout(() => setChips((c) => c.filter((x) => x.id !== id)), delay + 1350));
       });
-      const last = fresh[fresh.length - 1];
-      timers.push(
-        setTimeout(() => {
-          const now = asState(latest.current);
-          if (now.current?.playerId === cur.playerId) setShown({ playerId: cur.playerId, bid: highestBid(now) ?? last });
-        }, 1150 + (fresh.length - 1) * 280),
-      );
       // Os timers não são cancelados de propósito: as animações terminam mesmo se chegar outro estado.
       return;
     }
