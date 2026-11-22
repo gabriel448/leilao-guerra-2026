@@ -31,6 +31,9 @@ export default function PublicPage() {
             <Link className="btn btn-s" href={teste ? `/mesa?teste=1${state?.test?.human ? `&como=${state.test.human}` : ""}` : "/mesa"}>
               Sou líder
             </Link>
+            <Link className="btn btn-s" href={teste ? "/admin?teste=1" : "/admin"}>
+              {admin ? "Painel" : "Condutor"}
+            </Link>
           </>
         }
       />
