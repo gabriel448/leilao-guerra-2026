@@ -248,3 +248,19 @@ export function TestBanner({ children }: { children?: React.ReactNode }) {
     </div>
   );
 }
+
+/** "Ver times em detalhe": ao abrir, rola a página até os times (senão abriam fora da tela). */
+export function TeamsDetails({ s, highlight }: { s: PublicState; highlight?: string | null }) {
+  return (
+    <details
+      className="teams-details"
+      onToggle={(e) => {
+        const el = e.currentTarget;
+        if (el.open) requestAnimationFrame(() => el.scrollIntoView({ behavior: "smooth", block: "start" }));
+      }}
+    >
+      <summary className="section-title" style={{ cursor: "pointer" }}>Ver times em detalhe</summary>
+      <Tables s={s} highlight={highlight} />
+    </details>
+  );
+}

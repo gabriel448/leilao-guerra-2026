@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Arena } from "@/components/Arena";
-import { LogList, StatusPill, Tables, TestBanner, TopBar } from "@/components/Board";
+import { LogList, StatusPill, Tables, TeamsDetails, TestBanner, TopBar } from "@/components/Board";
 import { FichaIcon, FichaModal, FichasDrawer } from "@/components/Ficha";
 import { TestBots } from "@/components/TestBots";
 import { useAuction, useTestFlag } from "@/components/useAuction";
@@ -52,10 +52,7 @@ export default function PublicPage() {
           <div className="two-col">
             <LogList s={state} />
           </div>
-          <details>
-            <summary className="section-title" style={{ cursor: "pointer" }}>Ver times em detalhe</summary>
-            <Tables s={state} />
-          </details>
+          <TeamsDetails s={state} />
           {drawer && <FichasDrawer s={state} onFicha={setFicha} onClose={() => setDrawer(false)} />}
           {ficha && <FichaModal s={state} playerId={ficha} onClose={() => setFicha(null)} />}
         </>

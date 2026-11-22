@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Arena } from "@/components/Arena";
-import { LogList, Photo, StatusPill, Tables, TestBanner, TopBar, asState } from "@/components/Board";
+import { LogList, Photo, StatusPill, Tables, TeamsDetails, TestBanner, TopBar, asState } from "@/components/Board";
 import { FichaIcon, FichaModal, FichasDrawer } from "@/components/Ficha";
 import { TestBots } from "@/components/TestBots";
 import { useAuction, useTestFlag } from "@/components/useAuction";
@@ -82,10 +82,7 @@ export default function MesaPage() {
           <div className="two-col">
             <LogList s={state} limit={10} />
           </div>
-          <details>
-            <summary className="section-title" style={{ cursor: "pointer" }}>Ver times em detalhe</summary>
-            <Tables s={state} highlight={leader.id} />
-          </details>
+          <TeamsDetails s={state} highlight={leader.id} />
           {drawer && <FichasDrawer s={state} onFicha={setFicha} onClose={() => setDrawer(false)} />}
           {ficha && <FichaModal s={state} playerId={ficha} onClose={() => setFicha(null)} />}
         </>
