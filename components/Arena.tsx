@@ -97,7 +97,7 @@ export function Arena({ s: ps, me, onFicha }: { s: PublicState; me?: string | nu
       if (sold) sfxSold(s.sales[s.sales.length - 1].price);
       else if (cur && cur.playerId !== before.current?.playerId) sfxOpen();
       if (reduced && cur && before.current?.playerId === cur.playerId && cur.bids.length > before.current.bids.length) {
-        sfxChip();
+        sfxChip(cur.bids[cur.bids.length - 1].amount);
         sfxBid(cur.bids[cur.bids.length - 1].amount);
       }
     }
@@ -134,7 +134,7 @@ export function Arena({ s: ps, me, onFicha }: { s: PublicState; me?: string | nu
         const delay = i * 280;
         timers.push(
           setTimeout(() => {
-            sfxChip();
+            sfxChip(b.amount);
             setBidding((x) => ({ ...x, [b.leaderId]: Date.now() }));
             if (from && to) setChips((c) => [...c, { id, amount: b.amount, leaderId: b.leaderId, from, d: { x: to.x - from.x, y: to.y - from.y } }]);
           }, delay),
