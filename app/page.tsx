@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Arena } from "@/components/Arena";
-import { LogList, Queue, StatusPill, Tables, TestBanner, TopBar } from "@/components/Board";
+import { LogList, StatusPill, Tables, TestBanner, TopBar } from "@/components/Board";
 import { FichaIcon, FichaModal, FichasDrawer } from "@/components/Ficha";
 import { TestBots } from "@/components/TestBots";
 import { useAuction, useTestFlag } from "@/components/useAuction";
@@ -50,7 +50,6 @@ export default function PublicPage() {
           {teste && admin && state.test && <TestBots s={state} post={post} />}
           <Arena s={state} onFicha={setFicha} />
           <div className="two-col">
-            <Queue s={state} onFicha={setFicha} />
             <LogList s={state} />
           </div>
           <details>

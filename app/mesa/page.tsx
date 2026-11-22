@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Arena } from "@/components/Arena";
-import { LogList, Photo, Queue, StatusPill, Tables, TestBanner, TopBar, asState } from "@/components/Board";
+import { LogList, Photo, StatusPill, Tables, TestBanner, TopBar, asState } from "@/components/Board";
 import { FichaIcon, FichaModal, FichasDrawer } from "@/components/Ficha";
 import { TestBots } from "@/components/TestBots";
 import { useAuction, useTestFlag } from "@/components/useAuction";
@@ -80,7 +80,6 @@ export default function MesaPage() {
           <Arena s={state} me={leader.id} onFicha={setFicha} />
           <BidPanel s={state} me={leader.id} post={post} asLeader={teste} />
           <div className="two-col">
-            <Queue s={state} onFicha={setFicha} />
             <LogList s={state} limit={10} />
           </div>
           <details>
@@ -172,46 +171,39 @@ function BidPanel({ s: ps, me, post, asLeader = false }: { s: PublicState; me: s
   };
 
   const typed = Number(value);
+  const topName = top ? (top.leaderId === me ? "você" : s.leaders.find((l) => l.id === top.leaderId)?.name) : null;
   return (
-    <section className="card bidbox bidbox-sticky">
-      <div className="stats">
-        <div className="stat">
-          <b>{s.points[me] ?? s.config.initialPoints}</b>
-          <span>seus pontos</span>
-        </div>
-        <div className="stat">
-          <b>{slotsLeft(s, me)}</b>
-          <span>vagas</span>
-        </div>
-        <div className="stat">
-          <b>{max}</b>
-          <span>lance máximo</span>
-        </div>
-      </div>
-      <div className="row gap-s small soft">
-        Maior lance agora:{" "}
-        <b className="gold tabular">{top ? top.amount : "nenhum"}</b>
-        {top && <span>· {top.leaderId === me ? "você" : s.leaders.find((l) => l.id === top.leaderId)?.name}</span>}
+    <section className="card bidbox bidbox-sticky dock">
+      <div className="dock-info" title={`Você precisa guardar ${s.config.reserve} pontos pra cada vaga que ainda vai faltar depois da compra.`}>
+        <span><b className="gold tabular">{s.points[me] ?? s.config.initialPoints}</b> pontos</span>
+        <span><b className="tabular">{slotsLeft(s, me)}</b> vagas</span>
+        <span>máx <b className="tabular">{max}</b></span>
+        <span className="grow" />
+        <span className="ellipsis">
+          {top ? (
+            <>
+              maior <b className="gold tabular">{top.amount}</b> · {topName}
+            </>
+          ) : (
+            "sem lances"
+          )}
+        </span>
       </div>
       {blocker ? (
         <div className="notice">{blocker}</div>
       ) : (
-        <>
-          <div className="bid-quick">
-            {[1, 5, 10].map((n) => {
-              const amount = base + n;
-              return (
-                <button key={n} className="btn btn-gold btn-big" disabled={busy || amount > max} onClick={() => bid(amount)}>
-                  +{n}
-                  <div className="small" style={{ fontFamily: "var(--body)" }}>
-                    lance {amount}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+        <div className="dock-bids">
+          {[1, 5, 10].map((n) => {
+            const amount = base + n;
+            return (
+              <button key={n} className="btn btn-gold dock-quick" disabled={busy || amount > max} onClick={() => bid(amount)}>
+                <b>+{n}</b>
+                <small>{amount}</small>
+              </button>
+            );
+          })}
           <form
-            className="bid-free"
+            className="dock-free"
             onSubmit={(e) => {
               e.preventDefault();
               if (typed) bid(typed);
@@ -219,22 +211,20 @@ function BidPanel({ s: ps, me, post, asLeader = false }: { s: PublicState; me: s
           >
             <input
               id="bid-value"
-              className="input input-big"
+              className="input"
               inputMode="numeric"
-              placeholder={`${next} a ${max}`}
+              placeholder={`${next}–${max}`}
+              aria-label="Valor do lance"
               value={value}
               onChange={(e) => setValue(e.target.value.replace(/\D/g, ""))}
             />
-            <button className="btn btn-good btn-big" disabled={busy || !typed || typed < next || typed > max}>
+            <button className="btn btn-good" disabled={busy || !typed || typed < next || typed > max}>
               Dar lance
             </button>
           </form>
-        </>
+        </div>
       )}
-      {msg && <p className={msg.ok ? "ok" : "error"}>{msg.text}</p>}
-      <p className="muted small reserve-note" style={{ margin: 0 }}>
-        Você precisa guardar {s.config.reserve} pontos pra cada vaga que ainda vai faltar depois da compra.
-      </p>
+      {msg && !msg.ok && <p className="error dock-msg">{msg.text}</p>}
     </section>
   );
 }

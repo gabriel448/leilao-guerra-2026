@@ -89,9 +89,13 @@ export function FichasDrawer({ s: ps, onFicha, onClose }: { s: PublicState; onFi
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const ids = s.started
-    ? [...(s.current ? [s.current.playerId] : []), ...s.queue]
-    : s.players.filter((p) => !isSold(s, p.id)).map((p) => p.id);
+  // Sem revelar a ordem da fila: o da vez primeiro, o resto em ordem alfabética.
+  const cur = s.current?.playerId ?? null;
+  const rest = s.players
+    .filter((p) => !isSold(s, p.id) && p.id !== cur)
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+    .map((p) => p.id);
+  const ids = [...(cur ? [cur] : []), ...rest];
   const players = ids.map((id) => playerById(s, id)).filter(Boolean);
 
   return (

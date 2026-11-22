@@ -190,31 +190,31 @@ function AuctionTab({ s: ps, act }: { s: PublicState; act: Act }) {
     <>
       <Arena s={ps} onFicha={setFicha} />
       {ficha && <FichaModal s={ps} playerId={ficha} onClose={() => setFicha(null)} />}
-      <section className="card bidbox bidbox-sticky">
+      <section className="card bidbox bidbox-sticky dock dock-admin">
         {cur ? (
           <>
-            <button className="btn btn-good btn-big" disabled={!top} onClick={() => act({ action: "sell" })}>
-              {top ? `Vendido! ${leaderById(s, top.leaderId)?.name} por ${top.amount}` : "Esperando lance…"}
+            <button className="btn btn-good dock-main" disabled={!top} onClick={() => act({ action: "sell" })}>
+              {top ? `Vendido! ${leaderById(s, top.leaderId)?.name} · ${top.amount}` : "Esperando lance…"}
             </button>
-            <div className="row gap-s wrap">
-              <button className="btn btn-s" disabled={!s.current!.bids.length} onClick={() => act({ action: "undoBid" })}>
-                Tirar último lance
+            <div className="dock-tools">
+              <button className="btn btn-s" disabled={!s.current!.bids.length} onClick={() => act({ action: "undoBid" })} title="Tirar o último lance">
+                Tirar lance
               </button>
               <button className="btn btn-s" onClick={() => act({ action: "pause", paused: !s.current!.paused })}>
-                {s.current!.paused ? "Liberar lances" : "Pausar"}
+                {s.current!.paused ? "Liberar" : "Pausar"}
               </button>
-              <button className="btn btn-s" onClick={() => act({ action: "skip" })}>
+              <button className="btn btn-s" onClick={() => act({ action: "skip" })} title="Vai pro fim da fila">
                 Pular
               </button>
-              <button className="btn btn-s" onClick={() => act({ action: "toFront" })}>
-                Fechar sem vender
+              <button className="btn btn-s" onClick={() => act({ action: "toFront" })} title="Fecha sem vender e volta pro começo da fila">
+                Fechar
               </button>
             </div>
           </>
         ) : s.finished ? (
-          <p className="ok" style={{ margin: 0 }}>Leilão encerrado. Se precisar corrigir algo, use a aba Times ou o Desfazer.</p>
+          <p className="ok" style={{ margin: 0 }}>Leilão encerrado. Pra corrigir algo, use a aba Times ou o Desfazer.</p>
         ) : (
-          <button className="btn btn-gold btn-big" onClick={() => act({ action: "open" })}>
+          <button className="btn btn-gold dock-main" onClick={() => act({ action: "open" })}>
             {nextP ? `Abrir próximo: ${nextP.name}` : "Encerrar leilão"}
           </button>
         )}

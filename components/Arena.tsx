@@ -5,6 +5,7 @@ import { hasCabeca, highestBid, leaderById, playerById, rosterOf } from "@/lib/a
 import type { Bid, Player, PublicState } from "@/lib/types";
 import { ClassBadge, Photo, asState } from "./Board";
 import { FichaIcon } from "./Ficha";
+import { bindUnlock, isMuted, setMuted, sfxBid, sfxChip, sfxOpen, sfxSold } from "./sfx";
 
 type Pt = { x: number; y: number };
 type Chip = { id: string; amount: number; leaderId: string; from: Pt; d: Pt };
@@ -29,6 +30,9 @@ function useReducedMotion() {
 export function Arena({ s: ps, me, onFicha }: { s: PublicState; me?: string | null; onFicha?: (playerId: string) => void }) {
   const s = asState(ps);
   const stage = useRef<HTMLDivElement>(null);
+  const arena = useRef<HTMLDivElement>(null);
+  const [maxW, setMaxW] = useState<number | null>(null);
+  const [mute, setMute] = useState(false);
   const screen = useRef<HTMLDivElement>(null);
   const center = useRef<HTMLDivElement>(null);
   const seats = useRef<Record<string, HTMLDivElement | null>>({});
@@ -51,12 +55,52 @@ export function Arena({ s: ps, me, onFicha }: { s: PublicState; me?: string | nu
     return { x: r.left + r.width / 2 - a.left, y: (where === "top" ? r.top + 16 : r.top + r.height / 2) - a.top };
   };
 
+  // Som: liga no primeiro clique.
+  useEffect(() => {
+    bindUnlock();
+    setMute(isMuted());
+  }, []);
+
+  // A mesa inteira (com o telão) cabe na tela junto com o painel fixo de baixo.
+  useEffect(() => {
+    const calc = () => {
+      const ar = arena.current;
+      const sc = screen.current;
+      if (!ar || !sc) return;
+      const dock = document.querySelector<HTMLElement>(".bidbox-sticky");
+      const dockH = dock ? dock.offsetHeight + 20 : 0;
+      const k = ar.offsetHeight / Math.max(1, ar.offsetWidth);
+      const sh = sc.offsetHeight + 14;
+      const w = Math.floor((window.innerHeight - dockH - 16 - sh) / k);
+      setMaxW(Math.max(280, w));
+    };
+    calc();
+    const ro = new ResizeObserver(calc);
+    ro.observe(document.body);
+    window.addEventListener("resize", calc);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", calc);
+    };
+  }, []);
+
   useEffect(() => {
     const before = prev.current ? asState(prev.current) : null;
     prev.current = ps;
     const cur = s.current;
     const top = highestBid(s);
     const timers: ReturnType<typeof setTimeout>[] = [];
+
+    // Sons (também com animação reduzida).
+    if (before) {
+      const sold = s.sales.length > before.sales.length && before.current?.playerId === s.sales[s.sales.length - 1].playerId;
+      if (sold) sfxSold(s.sales[s.sales.length - 1].price);
+      else if (cur && cur.playerId !== before.current?.playerId) sfxOpen();
+      if (reduced && cur && before.current?.playerId === cur.playerId && cur.bids.length > before.current.bids.length) {
+        sfxChip();
+        sfxBid(cur.bids[cur.bids.length - 1].amount);
+      }
+    }
 
     if (!before || reduced) {
       setShown({ playerId: cur?.playerId ?? null, bid: top });
@@ -90,10 +134,12 @@ export function Arena({ s: ps, me, onFicha }: { s: PublicState; me?: string | nu
         const delay = i * 280;
         timers.push(
           setTimeout(() => {
+            sfxChip();
             setBidding((x) => ({ ...x, [b.leaderId]: Date.now() }));
             if (from && to) setChips((c) => [...c, { id, amount: b.amount, leaderId: b.leaderId, from, d: { x: to.x - from.x, y: to.y - from.y } }]);
           }, delay),
         );
+        timers.push(setTimeout(() => sfxBid(b.amount), delay + 1050));
         timers.push(setTimeout(() => setChips((c) => c.filter((x) => x.id !== id)), delay + 1350));
       });
       const last = fresh[fresh.length - 1];
@@ -120,8 +166,22 @@ export function Arena({ s: ps, me, onFicha }: { s: PublicState; me?: string | nu
   const total = s.sales.length + s.queue.length + (s.current ? 1 : 0);
 
   return (
-    <div className="stage" ref={stage}>
-      <div className="arena">
+    <div className="stage" ref={stage} style={maxW ? { maxWidth: Math.min(1040, maxW) } : undefined}>
+      <button
+        className="sound-btn"
+        onClick={() => {
+          setMuted(!mute);
+          setMute(!mute);
+        }}
+        aria-label={mute ? "Ligar som" : "Desligar som"}
+        title={mute ? "Ligar som" : "Desligar som"}
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" />
+          {mute ? <path d="m16 9 5 6m0-6-5 6" /> : <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />}
+        </svg>
+      </button>
+      <div className="arena" ref={arena}>
         <div className="felt" aria-hidden />
 
         <div className="arena-center" ref={center}>

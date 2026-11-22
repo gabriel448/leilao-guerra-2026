@@ -343,3 +343,31 @@ button.queue-item:disabled { cursor: default; }
 .test-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; background: repeating-linear-gradient(135deg, rgba(226,152,42,.16) 0 14px, rgba(226,152,42,.06) 14px 28px); border: 1px solid color-mix(in srgb, var(--s) 60%, transparent); border-radius: 12px; padding: 10px 14px; color: var(--text); }
 .test-banner b { font-family: var(--display); letter-spacing: .1em; color: var(--s); }
 .test-banner span { flex: 1; min-width: 200px; color: var(--soft); font-size: 14px; }
+
+/* som */
+.stage > .sound-btn { position: absolute; z-index: 6; left: 50%; top: 4px; transform: translateX(-50%); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--edge); background: rgba(10,12,8,.75); color: var(--gold); cursor: pointer; }
+.stage > .sound-btn:hover { border-color: var(--gold); }
+
+/* painel compacto (cabe junto com a mesa) */
+.dock { padding: 10px 12px; gap: 8px; }
+.dock-info { display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; font-size: 13px; color: var(--soft); min-width: 0; }
+.dock-info b { font-family: var(--display); font-size: 17px; }
+.dock-bids { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2.2fr); gap: 8px; }
+.dock-quick { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; padding: 6px 4px; min-height: 46px; }
+.dock-quick b { font-family: var(--display); font-size: 19px; }
+.dock-quick small { font-size: 11px; opacity: .8; }
+.dock-free { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.dock-free .input { font-size: 17px; text-align: center; min-width: 0; }
+.dock-msg { margin: 0; font-size: 13px; }
+.dock-admin { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.dock-main { flex: 1 1 280px; font-family: var(--display); font-size: 18px; padding: 11px 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dock-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .dock { padding: 8px; gap: 6px; }
+  .dock-bids { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dock-free { grid-column: 1 / -1; }
+  .dock-quick { min-height: 40px; }
+  .dock-main { font-size: 16px; padding: 9px 10px; flex-basis: 100%; }
+  .dock-tools { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .dock-tools .btn { padding: 6px 2px; font-size: 12px; }
+}

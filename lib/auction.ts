@@ -377,5 +377,7 @@ export function presetGuerra2026(s: State) {
 export function toPublic(s: State, admin: boolean) {
   if (admin) return s;
   const { pins: _pins, ...rest } = s;
-  return rest;
+  // Líderes e público não podem saber quem vem depois: a fila vai embaralhada.
+  const queue = [...s.queue].sort(() => Math.random() - 0.5);
+  return { ...rest, queue };
 }
