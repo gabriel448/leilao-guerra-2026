@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ClassBadge, CurrentLot, LogList, Photo, StatusPill, Tables, TestBanner, TopBar, asState } from "@/components/Board";
+import { ClassBadge, LogList, Photo, StatusPill, Tables, TestBanner, TopBar, asState } from "@/components/Board";
+import { Arena } from "@/components/Arena";
+import { FichaModal } from "@/components/Ficha";
 import { PhotoCropper } from "@/components/PhotoCropper";
 import { TestBots } from "@/components/TestBots";
 import { useAuction, useTestFlag } from "@/components/useAuction";
@@ -148,6 +150,7 @@ function AuctionTab({ s: ps, act }: { s: PublicState; act: Act }) {
   const [assignTo, setAssignTo] = useState("");
   const [assignPrice, setAssignPrice] = useState("");
   const [force, setForce] = useState(false);
+  const [ficha, setFicha] = useState<string | null>(null);
 
   if (!s.started) {
     const noPin = s.leaders.filter((l) => !s.pins[l.id]);
@@ -185,27 +188,39 @@ function AuctionTab({ s: ps, act }: { s: PublicState; act: Act }) {
 
   return (
     <>
-      <CurrentLot s={ps} />
-      <section className="card">
+      <Arena s={ps} onFicha={setFicha} />
+      {ficha && <FichaModal s={ps} playerId={ficha} onClose={() => setFicha(null)} />}
+      <section className="card bidbox bidbox-sticky">
         {cur ? (
           <>
+            <button className="btn btn-good btn-big" disabled={!top} onClick={() => act({ action: "sell" })}>
+              {top ? `Vendido! ${leaderById(s, top.leaderId)?.name} por ${top.amount}` : "Esperando lance…"}
+            </button>
             <div className="row gap-s wrap">
-              <button className="btn btn-good btn-big" disabled={!top} onClick={() => act({ action: "sell" })}>
-                {top ? `Vendido para ${leaderById(s, top.leaderId)?.name} por ${top.amount}` : "Esperando lance"}
+              <button className="btn btn-s" disabled={!s.current!.bids.length} onClick={() => act({ action: "undoBid" })}>
+                Tirar último lance
               </button>
-              <button className="btn" disabled={!s.current!.bids.length} onClick={() => act({ action: "undoBid" })}>
-                Remover último lance
+              <button className="btn btn-s" onClick={() => act({ action: "pause", paused: !s.current!.paused })}>
+                {s.current!.paused ? "Liberar lances" : "Pausar"}
               </button>
-              <button className="btn" onClick={() => act({ action: "pause", paused: !s.current!.paused })}>
-                {s.current!.paused ? "Liberar lances" : "Pausar lances"}
+              <button className="btn btn-s" onClick={() => act({ action: "skip" })}>
+                Pular
               </button>
-              <button className="btn" onClick={() => act({ action: "skip" })}>
-                Pular (vai pro fim da fila)
-              </button>
-              <button className="btn" onClick={() => act({ action: "toFront" })}>
+              <button className="btn btn-s" onClick={() => act({ action: "toFront" })}>
                 Fechar sem vender
               </button>
             </div>
+          </>
+        ) : s.finished ? (
+          <p className="ok" style={{ margin: 0 }}>Leilão encerrado. Se precisar corrigir algo, use a aba Times ou o Desfazer.</p>
+        ) : (
+          <button className="btn btn-gold btn-big" onClick={() => act({ action: "open" })}>
+            {nextP ? `Abrir próximo: ${nextP.name}` : "Encerrar leilão"}
+          </button>
+        )}
+      </section>
+      <section className="card">
+        {cur && (
             <details>
               <summary className="soft" style={{ cursor: "pointer" }}>
                 Atribuir na mão (moeda, correção)
@@ -237,13 +252,6 @@ function AuctionTab({ s: ps, act }: { s: PublicState; act: Act }) {
                 </button>
               </div>
             </details>
-          </>
-        ) : s.finished ? (
-          <p className="ok">Leilão encerrado. Se precisar corrigir algo, use a aba Times ou o Desfazer.</p>
-        ) : (
-          <button className="btn btn-gold btn-big" onClick={() => act({ action: "open" })}>
-            {nextP ? `Abrir próximo: ${nextP.name}` : "Encerrar leilão"}
-          </button>
         )}
         <div className="row gap-s wrap">
           <Confirm label="Desfazer última ação" question="Voltar pra antes da última venda/ação?" onYes={() => act({ action: "undo" }, "Desfeito.")} />
