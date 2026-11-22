@@ -168,3 +168,139 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; 
   .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ================= MESA DE JOGO ================= */
+.stage { position: relative; width: 100%; max-width: 1040px; margin: 0 auto; }
+.arena { position: relative; width: 100%; aspect-ratio: 16 / 9; }
+.felt {
+  position: absolute; inset: 11% 9%;
+  border-radius: 48% / 40%;
+  background:
+    repeating-radial-gradient(circle at 30% 38%, transparent 0 22px, rgba(214,176,92,.05) 22px 23px),
+    radial-gradient(ellipse at 50% 45%, #2f3a24 0%, #1d2417 58%, #12170e 100%);
+  border: 3px solid var(--gold);
+  box-shadow: 0 0 0 8px #2a2213, 0 0 0 10px #4a3c1f, inset 0 0 80px rgba(0,0,0,.65), 0 30px 60px rgba(0,0,0,.55);
+}
+.felt::after { content: ""; position: absolute; inset: 16px; border-radius: inherit; border: 1px dashed rgba(214,176,92,.28); }
+
+.arena-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; width: clamp(150px, 30%, 280px); }
+.lot-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+  background: linear-gradient(180deg, #262e20, #14190f); border: 2px solid var(--edge); border-radius: 18px; padding: 12px 14px 16px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.05);
+  animation: deal .55s cubic-bezier(.2,1.2,.3,1);
+}
+.lot-card.cls-sp { border-color: var(--sp); box-shadow: 0 0 30px color-mix(in srgb, var(--sp) 35%, transparent), 0 16px 40px rgba(0,0,0,.6); }
+.lot-card.cls-s { border-color: var(--s); box-shadow: 0 0 30px color-mix(in srgb, var(--s) 30%, transparent), 0 16px 40px rgba(0,0,0,.6); }
+.lot-card.cls-a { border-color: var(--a); }
+.lot-card.cls-b { border-color: var(--b); }
+.lot-card-top { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 6px; }
+.lot-card-top .eyebrow { white-space: nowrap; }
+.lot-card-name { font-family: var(--display); font-weight: 700; font-size: clamp(17px, 2.6vw, 26px); line-height: 1.1; overflow-wrap: anywhere; }
+.lot-idle { padding: 22px 14px; }
+.crest { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--gold); color: var(--gold); font-size: 26px; font-family: var(--display); }
+.lot-card.is-sold .photo { filter: saturate(.6); }
+@keyframes deal { from { transform: translateY(-40px) rotate(-8deg) scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.stamp { position: absolute; inset: 0; display: grid; place-content: center; gap: 4px; pointer-events: none; }
+.stamp span {
+  font-family: var(--display); font-weight: 700; font-size: clamp(26px, 4vw, 40px); text-transform: uppercase; letter-spacing: .08em;
+  color: var(--bad); border: 4px solid var(--bad); border-radius: 10px; padding: 2px 14px; transform: rotate(-12deg);
+  background: rgba(12,14,10,.75); animation: stamp .35s cubic-bezier(.2,1.6,.4,1);
+}
+.stamp small { font-weight: 700; color: var(--text); background: rgba(12,14,10,.8); border-radius: 6px; padding: 2px 8px; transform: rotate(-12deg); }
+@keyframes stamp { from { transform: rotate(-12deg) scale(2.4); opacity: 0; } to { transform: rotate(-12deg) scale(1); opacity: 1; } }
+
+.seat { position: absolute; z-index: 3; width: clamp(96px, 19%, 178px); display: flex; flex-direction: column; align-items: center; }
+.seat-tl { left: 0; top: 0; } .seat-tr { right: 0; top: 0; }
+.seat-bl { left: 0; bottom: 0; } .seat-br { right: 0; bottom: 0; }
+.seat-ml { left: 0; top: 50%; transform: translateY(-50%); } .seat-mr { right: 0; top: 50%; transform: translateY(-50%); }
+.seat-tc { left: 50%; top: 0; transform: translateX(-50%); } .seat-bc { left: 50%; bottom: 0; transform: translateX(-50%); }
+.seat-avatar { position: relative; z-index: 2; margin-bottom: -18px; }
+.seat-avatar .photo { border-radius: 50%; border: 3px solid var(--gold); box-shadow: 0 6px 16px rgba(0,0,0,.6); }
+.seat-you { position: absolute; left: 50%; top: -8px; transform: translateX(-50%); font-family: var(--display); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; background: var(--gold); color: var(--dark); border-radius: 999px; padding: 1px 7px; }
+.seat-card { position: relative; width: 100%; background: linear-gradient(180deg, #20271b, #151a11); border: 1px solid var(--edge); border-radius: 14px; padding: 22px 8px 9px; display: flex; flex-direction: column; align-items: center; gap: 3px; box-shadow: 0 10px 24px rgba(0,0,0,.5); transition: border-color .2s, box-shadow .2s; }
+.seat-name { font-family: var(--display); font-weight: 700; font-size: 15px; max-width: 100%; }
+.seat-points { font-family: var(--display); font-weight: 700; font-size: 26px; line-height: 1; color: var(--gold); }
+.seat-roster { display: flex; gap: 4px; margin-top: 3px; }
+.seat-roster .photo { border-radius: 50%; border-width: 2px; }
+.slot-empty { width: 24px; height: 24px; border-radius: 50%; border: 1px dashed var(--muted); opacity: .6; }
+.seat-bonus { font-size: 11px; font-weight: 700; color: var(--good); }
+.seat-ribbon { position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: var(--display); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; background: var(--good); color: var(--dark); border-radius: 6px; padding: 2px 7px; }
+.seat.is-leading .seat-card { border-color: var(--good); box-shadow: 0 0 22px color-mix(in srgb, var(--good) 40%, transparent), 0 10px 24px rgba(0,0,0,.5); }
+.seat.is-me .seat-card { border-color: var(--gold); }
+.seat.is-bidding .seat-avatar { animation: hop .6s cubic-bezier(.2,1.6,.4,1); }
+.seat.is-bidding .seat-avatar .photo { box-shadow: 0 0 0 6px color-mix(in srgb, var(--gold) 40%, transparent), 0 6px 16px rgba(0,0,0,.6); }
+@keyframes hop { 0% { transform: translateY(0); } 35% { transform: translateY(-12px) scale(1.08); } 100% { transform: none; } }
+
+.chip {
+  position: absolute; z-index: 10; pointer-events: none;
+  font-family: var(--display); font-weight: 700; font-size: 24px; font-variant-numeric: tabular-nums;
+  color: var(--dark); background: radial-gradient(circle at 35% 30%, #f3d68c, var(--gold) 60%, #a8853a);
+  border: 3px dashed rgba(12,14,10,.35); border-radius: 999px; padding: 6px 16px;
+  box-shadow: 0 0 0 4px rgba(214,176,92,.3), 0 10px 22px rgba(0,0,0,.55);
+  transform: translate(-50%, -50%);
+  animation: chipFly 1.3s cubic-bezier(.3,.7,.2,1) forwards;
+}
+@keyframes chipFly {
+  0% { transform: translate(-50%, -50%) scale(.2); opacity: 0; }
+  14% { transform: translate(-50%, -60%) scale(1.4); opacity: 1; }
+  26% { transform: translate(-50%, -70%) scale(1); }
+  55% { transform: translate(-50%, -80%) scale(1); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.6); opacity: .2; }
+}
+.flyer { position: absolute; z-index: 9; pointer-events: none; transform: translate(-50%, -50%); animation: flyTo 1s cubic-bezier(.5,0,.2,1) forwards; }
+@keyframes flyTo {
+  0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.4); opacity: 0; }
+}
+
+/* telão */
+.screen {
+  position: relative; overflow: hidden; margin: 18px auto 0; width: min(100%, 760px);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px;
+  background: radial-gradient(ellipse at 50% 0%, #1a1408, #060705 70%); border: 2px solid #3a3020; border-radius: 16px; padding: 12px 20px;
+  box-shadow: inset 0 0 40px rgba(0,0,0,.8), 0 0 0 4px #14110a, 0 14px 30px rgba(0,0,0,.5);
+}
+.screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px); }
+.screen-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.screen-who { font-family: var(--display); font-weight: 700; font-size: clamp(16px, 2.6vw, 24px); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.screen-amount { font-family: var(--display); font-weight: 700; font-size: clamp(54px, 10vw, 92px); line-height: 1; color: #ffd264; text-shadow: 0 0 18px rgba(255,190,60,.6), 0 0 42px rgba(255,170,40,.3); }
+.screen-amount.pop { animation: screenPop .5s cubic-bezier(.2,1.6,.4,1); }
+.screen-side { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+.screen-side .photo { border-radius: 50%; border-color: var(--gold); }
+@keyframes screenPop { from { transform: scale(1.6); filter: brightness(2); } to { transform: none; filter: none; } }
+
+@media (max-width: 640px) {
+  .arena { aspect-ratio: 1 / 1.3; }
+  .felt { inset: 13% 4%; border-radius: 40% / 30%; }
+  .arena-center { width: 50%; }
+  .lot-card { padding: 8px 8px 12px; gap: 6px; }
+  .lot-card .photo { width: 76px !important; height: 76px !important; }
+  .seat { width: 30%; }
+  .seat-avatar .photo { width: 46px !important; height: 46px !important; font-size: 17px !important; }
+  .seat-avatar { margin-bottom: -14px; }
+  .seat-card { padding: 16px 6px 7px; border-radius: 12px; }
+  .seat-name { font-size: 13px; }
+  .seat-points { font-size: 21px; }
+  .seat-roster .photo, .slot-empty { width: 18px !important; height: 18px !important; font-size: 7px !important; }
+  .chip { font-size: 19px; padding: 4px 12px; }
+  .screen { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 14px; }
+  .screen-side { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lot-card, .stamp span, .screen-amount.pop, .seat.is-bidding .seat-avatar { animation: none; }
+}
+
+/* painel de lance fica grudado embaixo, pra mesa continuar visível */
+.bidbox-sticky { position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 20; box-shadow: 0 -10px 30px rgba(0,0,0,.55); border-color: color-mix(in srgb, var(--gold) 45%, var(--edge)); }
+@media (max-width: 640px) {
+  .bidbox-sticky { padding: 10px; gap: 8px; }
+  .bidbox-sticky .stat { padding: 5px; }
+  .bidbox-sticky .stat b { font-size: 19px; }
+  .bidbox-sticky .stat span { font-size: 11px; }
+  .bidbox-sticky .btn-big { font-size: 17px; padding: 9px 10px; }
+  .bidbox-sticky .input-big { font-size: 18px; padding: 7px; }
+  .bidbox-sticky .notice { padding: 7px 10px; font-size: 13px; }
+  .bidbox-sticky .reserve-note { display: none; }
+}

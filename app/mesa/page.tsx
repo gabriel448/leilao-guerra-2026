@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CurrentLot, LogList, Photo, Queue, StatusPill, Tables, TopBar, asState } from "@/components/Board";
+import { Arena } from "@/components/Arena";
+import { LogList, Photo, Queue, StatusPill, Tables, TopBar, asState } from "@/components/Board";
 import { useAuction } from "@/components/useAuction";
 import { bidBlocker, highestBid, maxBid, minNextBid, slotsLeft } from "@/lib/auction";
 import type { PublicState } from "@/lib/types";
@@ -41,13 +42,16 @@ export default function MesaPage() {
         <Login s={state} post={post} />
       ) : (
         <>
+          <Arena s={state} me={leader.id} />
           <BidPanel s={state} me={leader.id} post={post} />
-          <CurrentLot s={state} viewerId={leader.id} />
-          <Tables s={state} highlight={leader.id} />
           <div className="two-col">
             <Queue s={state} />
             <LogList s={state} limit={10} />
           </div>
+          <details>
+            <summary className="section-title" style={{ cursor: "pointer" }}>Ver times em detalhe</summary>
+            <Tables s={state} highlight={leader.id} />
+          </details>
         </>
       )}
     </main>
@@ -132,7 +136,7 @@ function BidPanel({ s: ps, me, post }: { s: PublicState; me: string; post: (u: s
 
   const typed = Number(value);
   return (
-    <section className="card bidbox">
+    <section className="card bidbox bidbox-sticky">
       <div className="stats">
         <div className="stat">
           <b>{s.points[me] ?? s.config.initialPoints}</b>
@@ -146,6 +150,11 @@ function BidPanel({ s: ps, me, post }: { s: PublicState; me: string; post: (u: s
           <b>{max}</b>
           <span>lance máximo</span>
         </div>
+      </div>
+      <div className="row gap-s small soft">
+        Maior lance agora:{" "}
+        <b className="gold tabular">{top ? top.amount : "nenhum"}</b>
+        {top && <span>· {top.leaderId === me ? "você" : s.leaders.find((l) => l.id === top.leaderId)?.name}</span>}
       </div>
       {blocker ? (
         <div className="notice">{blocker}</div>
@@ -186,7 +195,7 @@ function BidPanel({ s: ps, me, post }: { s: PublicState; me: string; post: (u: s
         </>
       )}
       {msg && <p className={msg.ok ? "ok" : "error"}>{msg.text}</p>}
-      <p className="muted small" style={{ margin: 0 }}>
+      <p className="muted small reserve-note" style={{ margin: 0 }}>
         Você precisa guardar {s.config.reserve} pontos pra cada vaga que ainda vai faltar depois da compra.
       </p>
     </section>
