@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { hasCabeca, highestBid, leaderById, playerById, rosterOf } from "@/lib/auction";
 import type { Bid, Player, PublicState } from "@/lib/types";
 import { ClassBadge, Photo, asState } from "./Board";
+import { FichaIcon } from "./Ficha";
 
 type Pt = { x: number; y: number };
 type Chip = { id: string; amount: number; leaderId: string; from: Pt; d: Pt };
@@ -25,7 +26,7 @@ function useReducedMotion() {
 }
 
 /** Mesa de jogo: líderes nos cantos, jogador da vez no meio, telão embaixo. */
-export function Arena({ s: ps, me }: { s: PublicState; me?: string | null }) {
+export function Arena({ s: ps, me, onFicha }: { s: PublicState; me?: string | null; onFicha?: (playerId: string) => void }) {
   const s = asState(ps);
   const stage = useRef<HTMLDivElement>(null);
   const screen = useRef<HTMLDivElement>(null);
@@ -140,7 +141,14 @@ export function Arena({ s: ps, me }: { s: PublicState; me?: string | null }) {
             <div key={centerPlayer.id} className={`lot-card cls-${clsKey(centerPlayer.cls)} ${flash ? "is-sold" : ""}`}>
               <div className="lot-card-top">
                 <span className="eyebrow">{`Lote ${flash ? s.sales.length : lot} de ${total}`}</span>
-                <ClassBadge cls={centerPlayer.cls} />
+                <div className="row gap-s">
+                  <ClassBadge cls={centerPlayer.cls} />
+                  {onFicha && (
+                    <button className="icon-btn" onClick={() => onFicha(centerPlayer.id)} aria-label={`Ver ficha de ${centerPlayer.name}`} title="Ver ficha">
+                      <FichaIcon size={15} />
+                    </button>
+                  )}
+                </div>
               </div>
               <Photo src={centerPlayer.photo} name={centerPlayer.name} cls={centerPlayer.cls} size={112} />
               <div className="lot-card-name">{centerPlayer.name}</div>

@@ -304,3 +304,29 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; 
   .bidbox-sticky .notice { padding: 7px 10px; font-size: 13px; }
   .bidbox-sticky .reserve-note { display: none; }
 }
+
+/* fichas */
+.icon-btn { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--edge); background: var(--dark); color: var(--gold); cursor: pointer; }
+.icon-btn:hover { border-color: var(--gold); }
+.icon-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+button.queue-item { font: inherit; color: inherit; cursor: pointer; text-align: left; }
+button.queue-item:hover:not(:disabled) { border-color: var(--gold); }
+button.queue-item:disabled { cursor: default; }
+.modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(5,6,4,.72); display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); animation: fade .15s ease-out; }
+.modal { position: relative; width: min(520px, 100%); max-height: 100%; overflow: auto; background: linear-gradient(180deg, #232a1e, #151a11); border: 1px solid color-mix(in srgb, var(--gold) 50%, var(--edge)); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 30px 80px rgba(0,0,0,.7); animation: rise .2s cubic-bezier(.2,1.2,.3,1); }
+.modal-close { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--edge); background: var(--dark); color: var(--text); font-size: 20px; line-height: 1; cursor: pointer; }
+.modal-close.static { position: static; flex: none; }
+.ficha-head { display: flex; gap: 16px; align-items: center; padding-right: 30px; }
+.ficha-name { font-family: var(--display); font-size: 28px; margin: 0; line-height: 1.1; overflow-wrap: anywhere; }
+.ficha-traits { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.ficha-traits li { position: relative; padding-left: 18px; color: var(--soft); }
+.ficha-traits li::before { content: ""; position: absolute; left: 2px; top: .55em; width: 7px; height: 7px; background: var(--gold); transform: rotate(45deg); }
+.ficha-summary { margin: 0; color: var(--text); line-height: 1.55; }
+.modal .section-title { margin-bottom: 8px; }
+.drawer-backdrop { place-items: stretch end; padding: 0; }
+.drawer { width: min(420px, 100%); height: 100%; overflow: auto; background: #12160f; border-left: 1px solid color-mix(in srgb, var(--gold) 40%, var(--edge)); padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 16px 16px; display: flex; flex-direction: column; gap: 14px; animation: slideIn .22s ease-out; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rise { from { transform: translateY(16px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes slideIn { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 520px) { .ficha-head .photo { width: 72px !important; height: 72px !important; } .ficha-name { font-size: 23px; } }
+@media (prefers-reduced-motion: reduce) { .modal, .drawer, .modal-backdrop { animation: none; } }

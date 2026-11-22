@@ -4,12 +4,15 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Arena } from "@/components/Arena";
 import { LogList, Photo, Queue, StatusPill, Tables, TopBar, asState } from "@/components/Board";
+import { FichaIcon, FichaModal, FichasDrawer } from "@/components/Ficha";
 import { useAuction } from "@/components/useAuction";
 import { bidBlocker, highestBid, maxBid, minNextBid, slotsLeft } from "@/lib/auction";
 import type { PublicState } from "@/lib/types";
 
 export default function MesaPage() {
   const { state, me, online, post, refresh } = useAuction();
+  const [ficha, setFicha] = useState<string | null>(null);
+  const [drawer, setDrawer] = useState(false);
   const leader = state?.leaders.find((l) => l.id === me) ?? null;
 
   return (
@@ -19,6 +22,13 @@ export default function MesaPage() {
         right={
           <>
             {state && <StatusPill s={state} online={online} />}
+            {state && (
+              <button className="btn btn-s" onClick={() => setDrawer(true)}>
+                <span className="row gap-s">
+                  <FichaIcon size={14} /> Fichas
+                </span>
+              </button>
+            )}
             {leader && (
               <button
                 className="btn btn-s"
@@ -42,16 +52,18 @@ export default function MesaPage() {
         <Login s={state} post={post} />
       ) : (
         <>
-          <Arena s={state} me={leader.id} />
+          <Arena s={state} me={leader.id} onFicha={setFicha} />
           <BidPanel s={state} me={leader.id} post={post} />
           <div className="two-col">
-            <Queue s={state} />
+            <Queue s={state} onFicha={setFicha} />
             <LogList s={state} limit={10} />
           </div>
           <details>
             <summary className="section-title" style={{ cursor: "pointer" }}>Ver times em detalhe</summary>
             <Tables s={state} highlight={leader.id} />
           </details>
+          {drawer && <FichasDrawer s={state} onFicha={setFicha} onClose={() => setDrawer(false)} />}
+          {ficha && <FichaModal s={state} playerId={ficha} onClose={() => setFicha(null)} />}
         </>
       )}
     </main>

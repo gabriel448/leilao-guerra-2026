@@ -405,7 +405,46 @@ function PlayerRow({ p, s: ps, act, setMsg }: { p: Player; s: PublicState; act: 
       {p.photo && <button className="btn btn-s" onClick={() => save({ photo: "" })}>Tirar foto</button>}
       {status && <span className="muted small">{status}</span>}
       <Confirm label="Apagar" question={`Apagar ${p.name}?`} onYes={() => act({ action: "deletePlayer", id: p.id })} className="btn-s" />
+      <FichaEditor p={p} save={save} />
     </div>
+  );
+}
+
+/** Editor da ficha: características (uma por linha) e resumo. */
+function FichaEditor({ p, save }: { p: Player; save: (patch: Partial<Player>) => Promise<boolean> }) {
+  const [traits, setTraits] = useState((p.traits ?? []).join("\n"));
+  const [summary, setSummary] = useState(p.summary ?? "");
+  const [saved, setSaved] = useState(false);
+  const dirty = traits !== (p.traits ?? []).join("\n") || summary !== (p.summary ?? "");
+  return (
+    <details className="ficha-editor" style={{ width: "100%" }}>
+      <summary className="soft small" style={{ cursor: "pointer" }}>
+        Ficha {p.traits?.length || p.summary ? `(${p.traits?.length ?? 0} características)` : "(vazia)"}
+      </summary>
+      <div className="col gap-s" style={{ marginTop: 8 }}>
+        <label className="field">
+          Características (uma por linha, até 6)
+          <textarea id={`ptraits-${p.id}`} className="input" style={{ minHeight: 80, fontFamily: "var(--body)" }} value={traits} onChange={(e) => { setTraits(e.target.value); setSaved(false); }} />
+        </label>
+        <label className="field">
+          Resumo
+          <textarea id={`psum-${p.id}`} className="input" style={{ minHeight: 70, fontFamily: "var(--body)" }} value={summary} onChange={(e) => { setSummary(e.target.value); setSaved(false); }} />
+        </label>
+        <div className="row gap-s">
+          <button
+            className="btn btn-s btn-gold"
+            disabled={!dirty}
+            onClick={async () => {
+              const ok = await save({ traits: traits.split("\n").map((t) => t.trim()).filter(Boolean), summary });
+              setSaved(ok);
+            }}
+          >
+            Salvar ficha
+          </button>
+          {saved && !dirty && <span className="ok small">Ficha salva.</span>}
+        </div>
+      </div>
+    </details>
   );
 }
 

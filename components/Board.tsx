@@ -184,7 +184,7 @@ export function Tables({ s: ps, highlight }: { s: PublicState; highlight?: strin
   );
 }
 
-export function Queue({ s: ps, limit = 12 }: { s: PublicState; limit?: number }) {
+export function Queue({ s: ps, limit = 12, onFicha }: { s: PublicState; limit?: number; onFicha?: (id: string) => void }) {
   const s = asState(ps);
   if (!s.started || !s.queue.length) return null;
   return (
@@ -195,12 +195,12 @@ export function Queue({ s: ps, limit = 12 }: { s: PublicState; limit?: number })
           const p = playerById(s, id);
           if (!p) return null;
           return (
-            <div key={id} className="queue-item">
+            <button key={id} className="queue-item" onClick={() => onFicha?.(id)} disabled={!onFicha} title={onFicha ? "Ver ficha" : undefined}>
               <span className="muted tabular">{i + 1}</span>
               <Photo src={p.photo} name={p.name} cls={p.cls} size={30} />
               <span className="ellipsis">{p.name}</span>
               <ClassBadge cls={p.cls} />
-            </div>
+            </button>
           );
         })}
       </div>

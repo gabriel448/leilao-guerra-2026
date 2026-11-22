@@ -8,6 +8,10 @@ export interface Player {
   cls: Cls;
   cabeca: boolean;
   photo?: string;
+  /** Características curtas da ficha (uma por item). */
+  traits?: string[];
+  /** Resumo da ficha. */
+  summary?: string;
 }
 
 export interface Leader {

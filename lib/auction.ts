@@ -250,6 +250,12 @@ export function removeSale(s: State, playerId: string, refund: boolean) {
 // ---------- cadastro ----------
 
 const cleanName = (n: unknown) => String(n ?? "").trim().slice(0, 40);
+const cleanTraits = (t: unknown): string[] =>
+  (Array.isArray(t) ? t : [])
+    .map((x) => String(x ?? "").trim().slice(0, 120))
+    .filter(Boolean)
+    .slice(0, 6);
+const cleanSummary = (t: unknown) => String(t ?? "").trim().slice(0, 600);
 const cleanCls = (c: unknown): Cls => (["S+", "S", "A", "B"].includes(String(c)) ? (String(c) as Cls) : "");
 
 export function upsertPlayer(s: State, p: Partial<Player>) {
@@ -261,9 +267,19 @@ export function upsertPlayer(s: State, p: Partial<Player>) {
     if (p.cls !== undefined) existing.cls = cleanCls(p.cls);
     if (p.cabeca !== undefined) existing.cabeca = !!p.cabeca;
     if (p.photo !== undefined) existing.photo = p.photo || undefined;
+    if (p.traits !== undefined) existing.traits = cleanTraits(p.traits);
+    if (p.summary !== undefined) existing.summary = cleanSummary(p.summary);
     return existing;
   }
-  const np: Player = { id: uid(), name, cls: cleanCls(p.cls), cabeca: !!p.cabeca, photo: p.photo || undefined };
+  const np: Player = {
+    id: uid(),
+    name,
+    cls: cleanCls(p.cls),
+    cabeca: !!p.cabeca,
+    photo: p.photo || undefined,
+    traits: cleanTraits(p.traits),
+    summary: cleanSummary(p.summary),
+  };
   s.players.push(np);
   if (s.started && !isSold(s, np.id)) s.queue.push(np.id);
   return np;
@@ -303,27 +319,51 @@ export function deleteLeader(s: State, id: string) {
   delete s.bonus[id];
 }
 
-/** Lista padrão da Guerra 2026 (classes vindas do teste). Pode editar tudo depois. */
+/** Lista padrão da Guerra 2026, com classes e fichas tiradas do teste. Tudo pode ser editado depois. */
 export function presetGuerra2026(s: State) {
-  const list: [string, Cls, boolean][] = [
-    ["Fudo/Rafael", "S+", true],
-    ["Sousa", "S+", true],
-    ["Julio/Bastirao", "S", true],
-    ["Kevin", "S", false],
-    ["Theo Barros", "S", false],
-    ["Andre", "A", false],
-    ["Falk/Bombeirin", "A", false],
-    ["Yuri/Terror", "A", false],
-    ["Davi/Zkhai", "B", false],
-    ["Iguatemy", "B", false],
-    ["Monovo/Guts", "B", false],
-    ["Romero", "", false],
-    ["Minimessi", "", false],
-    ["Breno/Mumu", "", false],
-    ["Joao", "", false],
+  const DEV = "Um dos desenvolvedores do evento: conhece o mapa e os mods.";
+  const SEM = "Ainda sem ficha. O condutor pode preencher no painel.";
+  const list: [string, Cls, boolean, string[], string][] = [
+    ["Fudo/Rafael", "S+", true,
+      ["Ataca tanque pelo flanco, fora do ângulo da torre", "Já organiza o time por classe (fuzileiro e jugg no ponto)", "Mais experiente em guerras (3 a 5 eventos)"],
+      `Melhor nota do teste. Pensa como estrategista: isola confrontos, usa o terreno e divide funções. ${DEV}`],
+    ["Sousa", "S+", true,
+      ["Respostas mais completas do teste", "Usa fumaça e cover pra resgatar aliado sob sniper", "Divide funções: vigia, comunicação, armamento pesado"],
+      `Joga muito em equipe e pensa no time inteiro antes de agir. ${DEV}`],
+    ["Julio/Bastirao", "S", true,
+      ["Acha rotas alternativas (ponte entre prédios, entrada pela janela)", "Combina classes: jugg no ponto, sniper no alto", "Joga muito FPS, inclusive mobile"],
+      `Muito criativo na parte tática. Perdeu pontos nas perguntas de veículos e quase não joga PvP no Minecraft. ${DEV}`],
+    ["Kevin", "S", false,
+      ["Furtivo: pega informação antes de fazer barulho", "Lê o cenário antes de decidir", "Resgata aliado com cobertura de blocos"],
+      "Jogador paciente e inteligente, que prefere surpreender a trocar tiro de frente. Bom pra missões de infiltração."],
+    ["Theo Barros", "S", false,
+      ["Criativo: invisibilidade, fumaça, túnel", "Deixa parte do time fora do ponto pra emboscar", "Muito FPS (R6, Battlefield)"],
+      "Ideias táticas criativas e bastante experiência em FPS. Nunca jogou PvP no Minecraft, então pode precisar de um tempo pra se adaptar."],
+    ["Andre", "A", false,
+      ["Pensa a defesa pelo terreno e por estruturas", "Sabe a hora de recuar, saquear e fugir", "Bastante FPS (Overwatch, CoD)"],
+      "Bom nome pra segurar posição e construir defesa. Tem pouca experiência de PvP no Minecraft."],
+    ["Falk/Bombeirin", "A", false,
+      ["Comunicativo: passa coordenadas pro time", "Pensa em papéis (médico, sniper)", "Primeira guerra"],
+      "Jogador de equipe, que se preocupa com a comunicação. Como é a primeira guerra, rende mais com alguém experiente por perto."],
+    ["Yuri/Terror", "A", false,
+      ["Espera a posição boa pra trocar tiro", "Tem experiência em FPS (Valorant)", "Pouca experiência de PvP no Minecraft"],
+      "Joga com calma e escolhe a hora de agir. As respostas do teste foram curtas, então pode render mais do que a nota mostrou."],
+    ["Davi/Zkhai", "B", false,
+      ["Joga pro time: avisa e ajuda", "Resgata aliado com parede de blocos", "Menos tempo de Minecraft (1 a 3 anos)"],
+      "Disposto a ajudar o time e a seguir o plano. Tem menos experiência que a média do grupo."],
+    ["Iguatemy", "B", false,
+      ["Respondeu o teste na zoeira", "Tende a fugir e se esconder"],
+      "A nota provavelmente não mostra o nível real dele, porque as respostas foram de brincadeira. Vale perguntar pra quem já jogou com ele."],
+    ["Monovo/Guts", "B", false,
+      ["Joga furtivo: cava pra fugir e esconde os itens", "Sabe se cobrir com blocos pra resgatar aliado", "Prefere seguir o plano a organizar o time"],
+      "Bom soldado pra quem tem um plano claro. Muito FPS, mas pouca experiência de PvP no Minecraft."],
+    ["Romero", "", false, [], SEM],
+    ["Minimessi", "", false, [], SEM],
+    ["Breno/Mumu", "", false, [], SEM],
+    ["Joao", "", false, [], SEM],
   ];
   if (s.started) throw new AppError("Não dá pra carregar a lista com o leilão em andamento.");
-  s.players = list.map(([name, cls, cabeca]) => ({ id: uid(), name, cls, cabeca }));
+  s.players = list.map(([name, cls, cabeca, traits, summary]) => ({ id: uid(), name, cls, cabeca, traits, summary }));
   if (!s.leaders.length) {
     for (const name of ["DG", "Pindair", "Líder 3", "Líder 4"]) upsertLeader(s, { name });
   }
