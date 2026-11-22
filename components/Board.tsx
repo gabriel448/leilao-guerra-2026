@@ -128,7 +128,7 @@ export function Tables({ s: ps, highlight }: { s: PublicState; highlight?: strin
   const slots = s.config.buySlots;
   return (
     <section>
-      <h3 className="section-title">Mesas dos líderes</h3>
+      <h3 className="section-title">Times</h3>
       <div className="tables">
         {s.leaders.map((l) => {
           const roster = rosterOf(s, l.id);
@@ -249,18 +249,7 @@ export function TestBanner({ children }: { children?: React.ReactNode }) {
   );
 }
 
-/** "Ver times em detalhe": ao abrir, rola a página até os times (senão abriam fora da tela). */
+/** Times de cada líder, sempre à mostra embaixo da mesa. */
 export function TeamsDetails({ s, highlight }: { s: PublicState; highlight?: string | null }) {
-  return (
-    <details
-      className="teams-details"
-      onToggle={(e) => {
-        const el = e.currentTarget;
-        if (el.open) requestAnimationFrame(() => el.scrollIntoView({ behavior: "smooth", block: "start" }));
-      }}
-    >
-      <summary className="section-title" style={{ cursor: "pointer" }}>Ver times em detalhe</summary>
-      <Tables s={s} highlight={highlight} />
-    </details>
-  );
+  return <Tables s={s} highlight={highlight} />;
 }

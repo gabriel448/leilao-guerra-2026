@@ -49,10 +49,10 @@ export default function PublicPage() {
           {teste && !state.test && <p className="muted">Nenhum teste rodando. Monte um na aba Testes do painel.</p>}
           {teste && admin && state.test && <TestBots s={state} post={post} />}
           <Arena s={state} onFicha={setFicha} />
+          <TeamsDetails s={state} />
           <div className="two-col">
             <LogList s={state} />
           </div>
-          <TeamsDetails s={state} />
           {drawer && <FichasDrawer s={state} onFicha={setFicha} onClose={() => setDrawer(false)} />}
           {ficha && <FichaModal s={state} playerId={ficha} onClose={() => setFicha(null)} />}
         </>

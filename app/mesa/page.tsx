@@ -79,10 +79,10 @@ export default function MesaPage() {
         <>
           <Arena s={state} me={leader.id} onFicha={setFicha} />
           <BidPanel s={state} me={leader.id} post={post} asLeader={teste} />
+          <TeamsDetails s={state} highlight={leader.id} />
           <div className="two-col">
             <LogList s={state} limit={10} />
           </div>
-          <TeamsDetails s={state} highlight={leader.id} />
           {drawer && <FichasDrawer s={state} onFicha={setFicha} onClose={() => setDrawer(false)} />}
           {ficha && <FichaModal s={state} playerId={ficha} onClose={() => setFicha(null)} />}
         </>

@@ -371,4 +371,3 @@ button.queue-item:disabled { cursor: default; }
   .dock-tools { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .dock-tools .btn { padding: 6px 2px; font-size: 12px; }
 }
-.teams-details { scroll-margin-top: 12px; }
