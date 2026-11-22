@@ -322,7 +322,6 @@ export function deleteLeader(s: State, id: string) {
 /** Lista padrão da Guerra 2026, com classes e fichas tiradas do teste. Tudo pode ser editado depois. */
 export function presetGuerra2026(s: State) {
   const DEV = "Um dos desenvolvedores do evento: conhece o mapa e os mods.";
-  const SEM = "Ainda sem ficha. O condutor pode preencher no painel.";
   const list: [string, Cls, boolean, string[], string][] = [
     ["Fudo/Rafael", "S+", true,
       ["Ataca tanque pelo flanco, fora do ângulo da torre", "Já organiza o time por classe (fuzileiro e jugg no ponto)", "Mais experiente em guerras (3 a 5 eventos)"],
@@ -357,10 +356,15 @@ export function presetGuerra2026(s: State) {
     ["Monovo/Guts", "B", false,
       ["Joga furtivo: cava pra fugir e esconde os itens", "Sabe se cobrir com blocos pra resgatar aliado", "Prefere seguir o plano a organizar o time"],
       "Bom soldado pra quem tem um plano claro. Muito FPS, mas pouca experiência de PvP no Minecraft."],
-    ["Romero", "", false, [], SEM],
-    ["Minimessi", "", false, [], SEM],
-    ["Breno/Mumu", "", false, [], SEM],
-    ["Joao", "", false, [], SEM],
+    ["Minimessi", "A", false,
+      ["Tira o sniper antes de reanimar o aliado", "Invade por várias entradas ao mesmo tempo", "Pensa em barricadas e em cobrir todos os ângulos"],
+      "Respostas curtas, mas certeiras: conhece arma antitanque e neutraliza a ameaça antes do resgate. Muito FPS (Valorant, CS), pouca experiência de PvP no Minecraft."],
+    ["Breno/Mumu", "S", false,
+      ["Planeja invasão grande: helicóptero e time dividido", "Usa veículo como cobertura no resgate", "Gosta de juntar informação antes de agir"],
+      "Pensa grande e gosta de jogadas coordenadas com o time todo. Muito FPS (Valorant, R6) e já participou de guerras."],
+    ["Joao", "A", false,
+      ["Gosta de túneis e de entrar furtivo", "Pensa em flanco, armadilhas e rota de fuga", "Cauteloso contra veículos"],
+      "Bom pra preparar o terreno: armadilhas, coberturas e rotas de fuga. Prefere se esconder quando aparece veículo."],
   ];
   if (s.started) throw new AppError("Não dá pra carregar a lista com o leilão em andamento.");
   s.players = list.map(([name, cls, cabeca, traits, summary]) => ({ id: uid(), name, cls, cabeca, traits, summary }));
