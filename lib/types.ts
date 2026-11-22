@@ -70,6 +70,17 @@ export interface State {
   finished: boolean;
   bonusApplied: boolean;
   log: LogEntry[];
+  /** Só na mesa de testes: quem é humano e como os bots se comportam. */
+  test?: TestConfig;
+}
+
+export interface TestConfig {
+  /** Líder controlado pelo condutor, ou null se ele só conduz. */
+  human: string | null;
+  /** Bot abre e fecha os jogadores sozinho. */
+  autoConduct: boolean;
+  /** 0.5 = devagar, 1 = normal, 2 = rápido. */
+  speed: number;
 }
 
 export type PublicState = Omit<State, "pins"> & { pins?: Record<string, string> };

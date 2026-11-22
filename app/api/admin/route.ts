@@ -18,9 +18,9 @@ import {
   upsertPlayer,
 } from "@/lib/auction";
 import { isAdmin } from "@/lib/auth";
-import { errorResponse, readJson, stateResponse } from "@/lib/http";
+import { errorResponse, nsOf, readJson, stateResponse } from "@/lib/http";
 import { getState, mutate, replaceState, undoLast } from "@/lib/store";
-import type { Config, Leader, Player, State } from "@/lib/types";
+import type { Config, Leader, Player, State, TestConfig } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -42,14 +42,48 @@ export async function POST(req: NextRequest) {
     const b = await readJson(req);
     const action = String(b.action ?? "");
 
-    if (action === "undo") return stateResponse(req, await undoLast());
-    if (action === "export") return stateResponse(req, await getState());
-    if (action === "wipe") return stateResponse(req, await replaceState(initialState()));
+    const ns = nsOf(req);
+
+    // Mesa de testes: copia o cadastro do leilão de verdade e começa um leilão à parte.
+    if (action === "testSetup") {
+      const real = await getState("leilao");
+      if (real.leaders.length < 2) throw new AppError("Cadastre pelo menos 2 líderes no leilão de verdade.");
+      if (!real.players.length) throw new AppError("Cadastre os jogadores no leilão de verdade.");
+      const t = (b.test ?? {}) as Partial<TestConfig>;
+      const human = t.human && real.leaders.some((l) => l.id === t.human) ? String(t.human) : null;
+      const sandbox: State = {
+        ...initialState(),
+        config: { ...real.config },
+        players: real.players.map((p) => ({ ...p })),
+        leaders: real.leaders.map((l) => ({ ...l })),
+        pins: Object.fromEntries(real.leaders.map((l) => [l.id, "0000"])),
+        test: { human, autoConduct: human ? true : !!t.autoConduct, speed: Math.min(3, Math.max(0.25, Number(t.speed) || 1)) },
+      };
+      startAuction(sandbox);
+      log(sandbox, "Mesa de testes montada. Nada aqui mexe no leilão de verdade.");
+      return stateResponse(req, await replaceState(sandbox, "teste", false));
+    }
+    if (action === "testStop") return stateResponse(req, await replaceState(initialState(), "teste", false));
+    if (action === "testConfig") {
+      const t = (b.test ?? {}) as Partial<TestConfig>;
+      return stateResponse(
+        req,
+        await mutate((d) => {
+          if (!d.test) throw new AppError("Monte a mesa de testes primeiro.");
+          if (t.speed !== undefined) d.test.speed = Math.min(3, Math.max(0.25, Number(t.speed) || 1));
+          if (t.autoConduct !== undefined) d.test.autoConduct = d.test.human ? true : !!t.autoConduct;
+        }, {}, "teste"),
+      );
+    }
+
+    if (action === "undo") return stateResponse(req, await undoLast(ns));
+    if (action === "export") return stateResponse(req, await getState(ns));
+    if (action === "wipe") return stateResponse(req, await replaceState(initialState(), ns));
     if (action === "import") {
       const imported = b.state as State | undefined;
       if (!imported || !Array.isArray(imported.players) || !Array.isArray(imported.leaders))
         throw new AppError("Backup inválido.");
-      return stateResponse(req, await replaceState(imported));
+      return stateResponse(req, await replaceState(imported, ns));
     }
 
     const s = await mutate(
@@ -147,6 +181,7 @@ export async function POST(req: NextRequest) {
         }
       },
       { history: WITH_HISTORY.has(action) },
+      ns,
     );
     return stateResponse(req, s);
   } catch (e) {

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { AppError, toPublic } from "./auction";
 import { isAdmin, leaderFromRequest } from "./auth";
-import { usingMemory } from "./store";
+import { usingMemory, type Ns } from "./store";
 import type { State, StateResponse } from "./types";
 
 export function stateResponse(req: NextRequest, s: State, init?: { me?: string | null }) {
@@ -15,6 +15,9 @@ export function stateResponse(req: NextRequest, s: State, init?: { me?: string |
   };
   return NextResponse.json(body, { headers: { "Cache-Control": "no-store" } });
 }
+
+/** ?teste=1 na URL usa a mesa de testes em vez do leilão de verdade. */
+export const nsOf = (req: NextRequest): Ns => (req.nextUrl.searchParams.get("teste") ? "teste" : "leilao");
 
 export function errorResponse(e: unknown) {
   if (e instanceof AppError) return NextResponse.json({ error: e.message }, { status: 400 });

@@ -238,3 +238,13 @@ export function TopBar({ title, right }: { title: string; right?: React.ReactNod
     </header>
   );
 }
+
+export function TestBanner({ children }: { children?: React.ReactNode }) {
+  return (
+    <div className="test-banner" role="status">
+      <b>MODO TESTE</b>
+      <span>Mesa de testes com bots. Nada aqui mexe no leilão de verdade.</span>
+      {children}
+    </div>
+  );
+}

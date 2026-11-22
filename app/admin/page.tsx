@@ -2,20 +2,26 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ClassBadge, CurrentLot, LogList, Photo, StatusPill, Tables, TopBar, asState } from "@/components/Board";
+import { ClassBadge, CurrentLot, LogList, Photo, StatusPill, Tables, TestBanner, TopBar, asState } from "@/components/Board";
 import { PhotoCropper } from "@/components/PhotoCropper";
-import { useAuction } from "@/components/useAuction";
+import { TestBots } from "@/components/TestBots";
+import { useAuction, useTestFlag } from "@/components/useAuction";
 import { highestBid, isSold, leaderById, maxBid, playerById, rosterOf, slotsLeft } from "@/lib/auction";
 import { CLASSES, type Cls, type Leader, type Player, type PublicState } from "@/lib/types";
 
 type Post = (url: string, body: unknown) => Promise<string | null>;
 type Act = (body: Record<string, unknown>, okText?: string) => Promise<boolean>;
 
-const TABS = ["Leilão", "Jogadores", "Líderes", "Times", "Ajustes"] as const;
+const TABS = ["Leilão", "Jogadores", "Líderes", "Times", "Ajustes", "Testes"] as const;
+const TEST_TABS = ["Leilão", "Times", "Testes"] as const;
+type TabName = (typeof TABS)[number];
 
 export default function AdminPage() {
-  const { state, admin, online, memory, post, refresh } = useAuction();
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Leilão");
+  const flag = useTestFlag();
+  const teste = !!flag?.teste;
+  const { state, admin, online, memory, post, refresh } = useAuction(flag ? flag.teste : null);
+  const [tab, setTab] = useState<TabName>("Leilão");
+  const tabs: readonly TabName[] = teste ? TEST_TABS : TABS;
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const act: Act = async (body, okText) => {
@@ -27,14 +33,14 @@ export default function AdminPage() {
   return (
     <main className="page">
       <TopBar
-        title="Painel do condutor"
+        title={teste ? "Condutor · teste" : "Painel do condutor"}
         right={
           <>
             {state && <StatusPill s={state} online={online} />}
-            <Link className="btn btn-s" href="/">
+            <Link className="btn btn-s" href={teste ? "/?teste=1" : "/"}>
               Ver público
             </Link>
-            {admin && (
+            {admin && !teste && (
               <button
                 className="btn btn-s"
                 onClick={async () => {
@@ -54,8 +60,17 @@ export default function AdminPage() {
         <AdminLogin post={post} refresh={refresh} />
       ) : (
         <>
+          {teste && (
+            <TestBanner>
+              <a className="btn btn-s" href="/admin">Voltar pro leilão de verdade</a>
+            </TestBanner>
+          )}
+          {teste && state.test && <TestBots s={state} post={post} />}
+          {teste && !state.test ? (
+            <p className="muted">Nenhum teste rodando. Monte um na aba Testes.</p>
+          ) : null}
           <nav className="tabs" role="tablist">
-            {TABS.map((t) => (
+            {tabs.map((t) => (
               <button key={t} role="tab" aria-selected={tab === t} className="tab" onClick={() => { setTab(t); setMsg(null); }}>
                 {t}
               </button>
@@ -72,6 +87,7 @@ export default function AdminPage() {
           {tab === "Líderes" && <LeadersTab s={state} act={act} setMsg={setMsg} />}
           {tab === "Times" && <TeamsTab s={state} act={act} />}
           {tab === "Ajustes" && <SettingsTab s={state} act={act} post={post} />}
+          {tab === "Testes" && <TestsTab inTest={teste} />}
         </>
       )}
     </main>
@@ -631,6 +647,133 @@ function SettingsTab({ s: ps, act, post }: { s: PublicState; act: Act; post: Pos
         <h3 className="section-title" style={{ margin: "8px 0 0" }}>Zerar</h3>
         <Confirm label="Zerar leilão (mantém cadastro)" question="Apagar vendas, pontos e fila?" onYes={() => act({ action: "resetAuction" }, "Leilão zerado.")} />
         <Confirm label="Apagar tudo" question="Apagar jogadores, líderes e leilão?" onYes={() => act({ action: "wipe" }, "Tudo apagado.")} />
+      </section>
+    </div>
+  );
+}
+
+const SPEEDS = [
+  { v: 0.5, label: "Devagar" },
+  { v: 1, label: "Normal" },
+  { v: 2, label: "Rápido" },
+  { v: 3, label: "Turbo" },
+];
+
+/** Aba de testes: monta um leilão à parte, com bots nos outros líderes. */
+function TestsTab({ inTest }: { inTest: boolean }) {
+  const real = useAuction(false);
+  const sb = useAuction(true);
+  const [role, setRole] = useState<"condutor" | "lider">("condutor");
+  const [human, setHuman] = useState<string>("");
+  const [autoConduct, setAutoConduct] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const leaders = real.state?.leaders ?? [];
+  const t = sb.state ? asState(sb.state) : null;
+  const cfg = t?.test ?? null;
+
+  const run = async (body: Record<string, unknown>, okText: string) => {
+    setBusy(true);
+    const err = await sb.post("/api/admin", body);
+    setBusy(false);
+    setMsg(err ? { ok: false, text: err } : { ok: true, text: okText });
+    return !err;
+  };
+
+  const start = async () => {
+    const h = role === "lider" ? human || leaders[0]?.id || null : null;
+    const ok = await run({ action: "testSetup", test: { human: h, autoConduct: role === "lider" ? true : autoConduct, speed } }, "Mesa de testes montada.");
+    if (ok) window.location.href = h ? `/mesa?teste=1&como=${h}` : "/admin?teste=1";
+  };
+
+  const sold = t ? t.sales.length : 0;
+  const total = t ? t.players.length : 0;
+  const humanName = cfg?.human ? t?.leaders.find((l) => l.id === cfg.human)?.name : null;
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {msg && <p className={msg.ok ? "ok" : "error"}>{msg.text}</p>}
+
+      {t && cfg && (
+        <section className="card">
+          <h2 style={{ margin: 0, fontFamily: "var(--display)" }}>Teste rodando</h2>
+          <p className="muted" style={{ margin: "6px 0 12px" }}>
+            Você é {humanName ? <b>{humanName}</b> : <b>o condutor</b>}
+            {!humanName && (cfg.autoConduct ? " (bots abrem e fecham sozinhos)" : " (você abre e fecha os lotes)")}.{" "}
+            {t.finished ? "Leilão terminou." : `${sold} de ${total} jogadores vendidos.`}
+          </p>
+          <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+            {humanName ? (
+              <a className="btn btn-gold" href={`/mesa?teste=1&como=${cfg.human}`}>Jogar como {humanName}</a>
+            ) : (
+              !inTest && <a className="btn btn-gold" href="/admin?teste=1">Conduzir o teste</a>
+            )}
+            <a className="btn" href="/?teste=1">Ver como público</a>
+            {humanName && !inTest && <a className="btn" href="/admin?teste=1">Ver painel do teste</a>}
+          </div>
+          <div className="row" style={{ flexWrap: "wrap", gap: 8, marginTop: 12, alignItems: "center" }}>
+            <span className="muted">Velocidade dos bots:</span>
+            {SPEEDS.map((x) => (
+              <button key={x.v} className={`btn btn-s ${cfg.speed === x.v ? "btn-gold" : ""}`} disabled={busy} onClick={() => run({ action: "testConfig", test: { speed: x.v } }, `Velocidade: ${x.label}.`)}>
+                {x.label}
+              </button>
+            ))}
+          </div>
+          {!humanName && (
+            <label className="row" style={{ gap: 8, marginTop: 12, alignItems: "center" }}>
+              <input type="checkbox" checked={cfg.autoConduct} disabled={busy} onChange={(e) => run({ action: "testConfig", test: { autoConduct: e.target.checked } }, e.target.checked ? "Bots conduzindo." : "Você conduz agora.")} />
+              Bots abrem e fecham os lotes por mim
+            </label>
+          )}
+          <div className="row" style={{ flexWrap: "wrap", gap: 8, marginTop: 14 }}>
+            <button className="btn" disabled={busy} onClick={() => run({ action: "testSetup", test: cfg }, "Teste recomeçado do zero.")}>Recomeçar</button>
+            <Confirm label="Encerrar teste" question="Apagar a mesa de testes?" onYes={() => run({ action: "testStop" }, "Teste encerrado.")} />
+          </div>
+          {!inTest && <TestBots s={sb.state!} post={sb.post} />}
+        </section>
+      )}
+
+      <section className="card">
+        <h2 style={{ margin: 0, fontFamily: "var(--display)" }}>{cfg ? "Montar outro teste" : "Montar um teste"}</h2>
+        <p className="muted" style={{ margin: "6px 0 12px" }}>
+          Copia os jogadores e líderes cadastrados e roda um leilão inteiro à parte, com bots nos outros lugares. O leilão de verdade não muda.
+        </p>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+            <button className={`btn ${role === "condutor" ? "btn-gold" : ""}`} onClick={() => setRole("condutor")}>Ser o condutor</button>
+            <button className={`btn ${role === "lider" ? "btn-gold" : ""}`} onClick={() => setRole("lider")}>Ser um líder</button>
+          </div>
+          {role === "condutor" ? (
+            <label className="row" style={{ gap: 8, alignItems: "center" }}>
+              <input type="checkbox" checked={autoConduct} onChange={(e) => setAutoConduct(e.target.checked)} />
+              Bots abrem e fecham os lotes (só assistir)
+            </label>
+          ) : (
+            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+              {leaders.map((l) => (
+                <button key={l.id} className={`btn btn-s ${(human || leaders[0]?.id) === l.id ? "btn-gold" : ""}`} onClick={() => setHuman(l.id)}>
+                  {l.name}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <span className="muted">Velocidade:</span>
+            {SPEEDS.map((x) => (
+              <button key={x.v} className={`btn btn-s ${speed === x.v ? "btn-gold" : ""}`} onClick={() => setSpeed(x.v)}>
+                {x.label}
+              </button>
+            ))}
+          </div>
+          <div>
+            <button className="btn btn-gold" disabled={busy || leaders.length < 2} onClick={start}>Começar teste</button>
+          </div>
+          <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+            Os bots jogam enquanto uma tela do teste estiver aberta e visível neste navegador. No modo líder, a mesa já entra direto, sem PIN.
+          </p>
+        </div>
       </section>
     </div>
   );

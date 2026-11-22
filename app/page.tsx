@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Arena } from "@/components/Arena";
-import { LogList, Queue, StatusPill, Tables, TopBar } from "@/components/Board";
+import { LogList, Queue, StatusPill, Tables, TestBanner, TopBar } from "@/components/Board";
 import { FichaIcon, FichaModal, FichasDrawer } from "@/components/Ficha";
-import { useAuction } from "@/components/useAuction";
+import { TestBots } from "@/components/TestBots";
+import { useAuction, useTestFlag } from "@/components/useAuction";
 
 export default function PublicPage() {
-  const { state, online } = useAuction();
+  const flag = useTestFlag();
+  const teste = !!flag?.teste;
+  const { state, online, admin, post } = useAuction(flag ? flag.teste : null);
   const [ficha, setFicha] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
   return (
@@ -25,7 +28,7 @@ export default function PublicPage() {
                 </span>
               </button>
             )}
-            <Link className="btn btn-s" href="/mesa">
+            <Link className="btn btn-s" href={teste ? `/mesa?teste=1${state?.test?.human ? `&como=${state.test.human}` : ""}` : "/mesa"}>
               Sou líder
             </Link>
           </>
@@ -35,6 +38,13 @@ export default function PublicPage() {
         <p className="muted">Carregando o leilão…</p>
       ) : (
         <>
+          {teste && (
+            <TestBanner>
+              <Link className="btn btn-s" href="/admin?teste=1">Painel do teste</Link>
+            </TestBanner>
+          )}
+          {teste && !state.test && <p className="muted">Nenhum teste rodando. Monte um na aba Testes do painel.</p>}
+          {teste && admin && state.test && <TestBots s={state} post={post} />}
           <Arena s={state} onFicha={setFicha} />
           <div className="two-col">
             <Queue s={state} onFicha={setFicha} />

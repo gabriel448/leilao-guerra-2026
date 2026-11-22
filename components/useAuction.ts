@@ -3,14 +3,29 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PublicState, StateResponse } from "@/lib/types";
 
-/** Busca o estado do leilão a cada segundo (a cada 5 com a aba escondida). */
-export function useAuction() {
+/** Lê ?teste=1 e ?como=<líder> da URL depois de montar (null até lá). */
+export function useTestFlag(): { teste: boolean; como: string | null } | null {
+  const [flag, setFlag] = useState<{ teste: boolean; como: string | null } | null>(null);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    setFlag({ teste: !!q.get("teste"), como: q.get("como") });
+  }, []);
+  return flag;
+}
+
+/**
+ * Busca o estado do leilão a cada segundo (a cada 5 com a aba escondida).
+ * teste = true usa a mesa de testes; null espera até saber qual usar.
+ */
+export function useAuction(teste: boolean | null = false) {
   const [state, setState] = useState<PublicState | null>(null);
   const [me, setMe] = useState<string | null>(null);
   const [admin, setAdmin] = useState(false);
   const [online, setOnline] = useState(true);
   const [memory, setMemory] = useState(false);
   const version = useRef<number | null>(null);
+
+  const withNs = useCallback((url: string) => (teste ? `${url}${url.includes("?") ? "&" : "?"}teste=1` : url), [teste]);
 
   const apply = useCallback((r: StateResponse) => {
     if (r.state) {
@@ -24,9 +39,10 @@ export function useAuction() {
 
   const refresh = useCallback(
     async (force = false) => {
+      if (teste === null) return;
       try {
         const q = !force && version.current !== null ? `?v=${version.current}` : "";
-        const res = await fetch(`/api/state${q}`, { cache: "no-store" });
+        const res = await fetch(withNs(`/api/state${q}`), { cache: "no-store" });
         if (!res.ok) throw new Error();
         apply((await res.json()) as StateResponse);
         setOnline(true);
@@ -34,10 +50,13 @@ export function useAuction() {
         setOnline(false);
       }
     },
-    [apply],
+    [apply, teste, withNs],
   );
 
   useEffect(() => {
+    if (teste === null) return;
+    version.current = null;
+    setState(null);
     let alive = true;
     let t: ReturnType<typeof setTimeout>;
     const loop = async () => {
@@ -55,13 +74,13 @@ export function useAuction() {
       clearTimeout(t);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [refresh]);
+  }, [refresh, teste]);
 
   /** POST numa rota da API; atualiza o estado com a resposta. Devolve a mensagem de erro, se houver. */
   const post = useCallback(
     async (url: string, body: unknown): Promise<string | null> => {
       try {
-        const res = await fetch(url, {
+        const res = await fetch(withNs(url), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
@@ -75,7 +94,7 @@ export function useAuction() {
         return "Sem conexão com o servidor.";
       }
     },
-    [apply, refresh],
+    [apply, refresh, withNs],
   );
 
   return { state, me, admin, online, memory, refresh, post };

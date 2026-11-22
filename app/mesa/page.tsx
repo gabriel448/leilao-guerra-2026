@@ -3,16 +3,21 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Arena } from "@/components/Arena";
-import { LogList, Photo, Queue, StatusPill, Tables, TopBar, asState } from "@/components/Board";
+import { LogList, Photo, Queue, StatusPill, Tables, TestBanner, TopBar, asState } from "@/components/Board";
 import { FichaIcon, FichaModal, FichasDrawer } from "@/components/Ficha";
-import { useAuction } from "@/components/useAuction";
+import { TestBots } from "@/components/TestBots";
+import { useAuction, useTestFlag } from "@/components/useAuction";
 import { bidBlocker, highestBid, maxBid, minNextBid, slotsLeft } from "@/lib/auction";
 import type { PublicState } from "@/lib/types";
 
 export default function MesaPage() {
-  const { state, me, online, post, refresh } = useAuction();
+  const flag = useTestFlag();
+  const teste = !!flag?.teste;
+  const { state, me: realMe, admin, online, post, refresh } = useAuction(flag ? flag.teste : null);
   const [ficha, setFicha] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
+  // No teste, o condutor escolhe por qual líder jogar (?como=<id>).
+  const me = teste ? (admin ? (flag?.como ?? null) : null) : realMe;
   const leader = state?.leaders.find((l) => l.id === me) ?? null;
 
   return (
@@ -29,7 +34,7 @@ export default function MesaPage() {
                 </span>
               </button>
             )}
-            {leader && (
+            {leader && !teste && (
               <button
                 className="btn btn-s"
                 onClick={async () => {
@@ -40,20 +45,40 @@ export default function MesaPage() {
                 Sair
               </button>
             )}
-            <Link className="btn btn-s" href="/">
+            <Link className="btn btn-s" href={teste ? "/?teste=1" : "/"}>
               Ver público
             </Link>
           </>
         }
       />
+      {state && teste && (
+        <TestBanner>
+          <Link className="btn btn-s" href="/admin?teste=1">Painel do teste</Link>
+        </TestBanner>
+      )}
+      {state && teste && admin && state.test && <TestBots s={state} post={post} />}
       {!state ? (
         <p className="muted">Carregando…</p>
+      ) : teste && !admin ? (
+        <div className="notice">Entre no painel do condutor neste navegador pra jogar o teste.</div>
+      ) : teste && !leader ? (
+        <section className="card">
+          <h2 style={{ margin: 0, fontFamily: "var(--display)" }}>Jogar o teste como qual líder?</h2>
+          <div className="list">
+            {state.leaders.map((l) => (
+              <a key={l.id} className="list-row" href={`/mesa?teste=1&como=${l.id}`} style={{ color: "var(--text)", textDecoration: "none" }}>
+                <Photo src={l.photo} name={l.name} size={36} />
+                <b>{l.name}</b>
+              </a>
+            ))}
+          </div>
+        </section>
       ) : !leader ? (
         <Login s={state} post={post} />
       ) : (
         <>
           <Arena s={state} me={leader.id} onFicha={setFicha} />
-          <BidPanel s={state} me={leader.id} post={post} />
+          <BidPanel s={state} me={leader.id} post={post} asLeader={teste} />
           <div className="two-col">
             <Queue s={state} onFicha={setFicha} />
             <LogList s={state} limit={10} />
@@ -120,7 +145,7 @@ function Login({ s, post }: { s: PublicState; post: (u: string, b: unknown) => P
   );
 }
 
-function BidPanel({ s: ps, me, post }: { s: PublicState; me: string; post: (u: string, b: unknown) => Promise<string | null> }) {
+function BidPanel({ s: ps, me, post, asLeader = false }: { s: PublicState; me: string; post: (u: string, b: unknown) => Promise<string | null>; asLeader?: boolean }) {
   const s = asState(ps);
   const [value, setValue] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -140,7 +165,7 @@ function BidPanel({ s: ps, me, post }: { s: PublicState; me: string; post: (u: s
 
   const bid = async (amount: number) => {
     setBusy(true);
-    const err = await post("/api/bid", { amount });
+    const err = await post("/api/bid", asLeader ? { amount, leaderId: me } : { amount });
     setBusy(false);
     setMsg(err ? { ok: false, text: err } : { ok: true, text: `Lance de ${amount} enviado.` });
     if (!err) setValue("");
