@@ -330,3 +330,12 @@ button.queue-item:disabled { cursor: default; }
 @keyframes slideIn { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (max-width: 520px) { .ficha-head .photo { width: 72px !important; height: 72px !important; } .ficha-name { font-size: 23px; } }
 @media (prefers-reduced-motion: reduce) { .modal, .drawer, .modal-backdrop { animation: none; } }
+
+/* ajuste de foto */
+.cropper { width: min(440px, 100%); }
+.crop-view { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 14px; background: var(--dark); border: 1px solid var(--edge); touch-action: none; cursor: grab; user-select: none; display: grid; place-items: center; }
+.crop-view:active { cursor: grabbing; }
+.crop-view img { position: absolute; left: 50%; top: 50%; max-width: none; pointer-events: none; transform-origin: center; }
+.crop-guide { position: absolute; inset: 0; pointer-events: none; border-radius: 14px; box-shadow: inset 0 0 0 2px rgba(214,176,92,.6); background: radial-gradient(circle at center, transparent 0 49.5%, rgba(5,6,4,.55) 50%); }
+.crop-guide::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px dashed rgba(214,176,92,.8); }
+.cropper input[type="range"] { accent-color: var(--gold); }

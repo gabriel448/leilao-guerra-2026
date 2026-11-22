@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ClassBadge, CurrentLot, LogList, Photo, StatusPill, Tables, TopBar, asState } from "@/components/Board";
+import { PhotoCropper } from "@/components/PhotoCropper";
 import { useAuction } from "@/components/useAuction";
 import { highestBid, isSold, leaderById, maxBid, playerById, rosterOf, slotsLeft } from "@/lib/auction";
 import { CLASSES, type Cls, type Leader, type Player, type PublicState } from "@/lib/types";
@@ -272,50 +273,59 @@ function AuctionTab({ s: ps, act }: { s: PublicState; act: Act }) {
 
 // ---------------- foto ----------------
 
-async function resizeImage(file: File, max = 640): Promise<Blob> {
-  const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(bmp.width * scale);
-  c.height = Math.round(bmp.height * scale);
-  c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("falhou"))), "image/jpeg", 0.85));
-}
-
-async function uploadPhoto(file: File): Promise<{ url?: string; error?: string }> {
+async function uploadBlob(blob: Blob): Promise<{ url?: string; error?: string }> {
   try {
-    const blob = await resizeImage(file);
     const fd = new FormData();
     fd.append("file", new File([blob], "foto.jpg", { type: "image/jpeg" }));
     const res = await fetch("/api/upload", { method: "POST", body: fd });
     const data = await res.json();
     return res.ok ? { url: data.url } : { error: data.error ?? "Falha no envio." };
   } catch {
-    return { error: "Não consegui ler essa imagem." };
+    return { error: "Sem conexão com o servidor." };
   }
 }
 
-function PhotoButton({ onUrl, setMsg }: { onUrl: (url: string) => void; setMsg: (m: { ok: boolean; text: string }) => void }) {
-  const [busy, setBusy] = useState(false);
+/** Escolher foto abre o editor (posição, zoom, giro) antes de enviar. "Ajustar" reabre a foto atual. */
+function PhotoButton({ title, current, onUrl }: { title: string; current?: string; onUrl: (url: string) => void }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const close = () => {
+    if (src?.startsWith("blob:")) URL.revokeObjectURL(src);
+    setSrc(null);
+  };
   return (
-    <span className="btn btn-s file-btn">
-      {busy ? "Enviando…" : "Foto"}
-      <input
-        type="file"
-        accept="image/*"
-        disabled={busy}
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
-          e.target.value = "";
-          if (!f) return;
-          setBusy(true);
-          const r = await uploadPhoto(f);
-          setBusy(false);
-          if (r.url) onUrl(r.url);
-          else setMsg({ ok: false, text: r.error! });
-        }}
-      />
-    </span>
+    <>
+      <span className="btn btn-s file-btn">
+        {current ? "Trocar foto" : "Foto"}
+        <input
+          type="file"
+          accept="image/*"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (f) setSrc(URL.createObjectURL(f));
+          }}
+        />
+      </span>
+      {current && (
+        <button className="btn btn-s" onClick={() => setSrc(current)}>
+          Ajustar
+        </button>
+      )}
+      {src && (
+        <PhotoCropper
+          src={src}
+          title={title}
+          onCancel={close}
+          onDone={async (blob) => {
+            const r = await uploadBlob(blob);
+            if (!r.url) return r.error ?? "Falha no envio.";
+            onUrl(r.url);
+            close();
+            return null;
+          }}
+        />
+      )}
+    </>
   );
 }
 
@@ -401,7 +411,7 @@ function PlayerRow({ p, s: ps, act, setMsg }: { p: Player; s: PublicState; act: 
       <label className="row gap-s small soft">
         <input id={`pcab-${p.id}`} type="checkbox" checked={p.cabeca} onChange={(e) => save({ cabeca: e.target.checked })} /> cabeça
       </label>
-      <PhotoButton setMsg={setMsg} onUrl={(url) => save({ photo: url })} />
+      <PhotoButton title={p.name} current={p.photo} onUrl={(url) => save({ photo: url })} />
       {p.photo && <button className="btn btn-s" onClick={() => save({ photo: "" })}>Tirar foto</button>}
       {status && <span className="muted small">{status}</span>}
       <Confirm label="Apagar" question={`Apagar ${p.name}?`} onYes={() => act({ action: "deletePlayer", id: p.id })} className="btn-s" />
@@ -504,7 +514,7 @@ function LeaderRow({ l, pin: savedPin, act, setMsg }: { l: Leader; pin: string; 
       <button className="btn btn-s btn-gold" disabled={!dirty} onClick={() => act({ action: "leader", leader: { id: l.id, name, pin } }, "Líder salvo.")}>
         Salvar
       </button>
-      <PhotoButton setMsg={setMsg} onUrl={(url) => act({ action: "leader", leader: { id: l.id, name: l.name, photo: url } })} />
+      <PhotoButton title={l.name} current={l.photo} onUrl={(url) => act({ action: "leader", leader: { id: l.id, name: l.name, photo: url } })} />
       <Confirm label="Apagar" question={`Apagar ${l.name}?`} onYes={() => act({ action: "deleteLeader", id: l.id })} className="btn-s" />
     </div>
   );
