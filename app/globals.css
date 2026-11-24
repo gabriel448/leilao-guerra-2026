@@ -371,3 +371,5 @@ button.queue-item:disabled { cursor: default; }
   .dock-tools { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .dock-tools .btn { padding: 6px 2px; font-size: 12px; }
 }
+.drawer-group { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding-bottom: 4px; border-bottom: 1px solid var(--edge); }
+.list-row-live { border-color: var(--gold) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent); }

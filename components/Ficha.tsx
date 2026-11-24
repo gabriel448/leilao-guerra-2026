@@ -2,8 +2,15 @@
 
 import { useEffect } from "react";
 import { isSold, playerById } from "@/lib/auction";
-import type { PublicState } from "@/lib/types";
+import type { Cls, PublicState } from "@/lib/types";
 import { CabecaTag, ClassBadge, Photo, asState } from "./Board";
+
+const CLS_ORDER: Record<string, number> = { "S+": 0, S: 1, A: 2, B: 3, "": 4 };
+
+/** Foto só aparece quando o jogador entra em leilão (ou já foi vendido): sem spoiler. */
+function revealed(s: ReturnType<typeof asState>, id: string) {
+  return s.current?.playerId === id || isSold(s, id);
+}
 
 const CLS_TITLE: Record<string, string> = { "S+": "Elite", S: "Veteranos", A: "Linha de Frente", B: "Recrutas" };
 
@@ -38,7 +45,7 @@ export function FichaModal({ s: ps, playerId, onClose }: { s: PublicState; playe
           ×
         </button>
         <div className="ficha-head">
-          <Photo src={p.photo} name={p.name} cls={p.cls} size={96} />
+          {revealed(s, p.id) ? <Photo src={p.photo} name={p.name} cls={p.cls} size={96} /> : <Photo name="?" cls={p.cls} size={96} />}
           <div className="col gap-s" style={{ minWidth: 0 }}>
             <span className="eyebrow gold">Ficha do combatente</span>
             <h2 className="ficha-name">{p.name}</h2>
@@ -89,14 +96,16 @@ export function FichasDrawer({ s: ps, onFicha, onClose }: { s: PublicState; onFi
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  // Sem revelar a ordem da fila: o da vez primeiro, o resto em ordem alfabética.
-  const cur = s.current?.playerId ?? null;
-  const rest = s.players
-    .filter((p) => !isSold(s, p.id) && p.id !== cur)
-    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
-    .map((p) => p.id);
-  const ids = [...(cur ? [cur] : []), ...rest];
-  const players = ids.map((id) => playerById(s, id)).filter(Boolean);
+  // Sem revelar a ordem da fila: por classe (S+ primeiro), depois por nome.
+  const players = s.players
+    .filter((p) => !isSold(s, p.id))
+    .sort((a, b) => (CLS_ORDER[a.cls] ?? 4) - (CLS_ORDER[b.cls] ?? 4) || a.name.localeCompare(b.name, "pt-BR"));
+  const groups = players.reduce<{ cls: Cls; list: typeof players }[]>((acc, p) => {
+    const last = acc[acc.length - 1];
+    if (last && last.cls === p.cls) last.list.push(p);
+    else acc.push({ cls: p.cls, list: [p] });
+    return acc;
+  }, []);
 
   return (
     <div className="modal-backdrop drawer-backdrop" onClick={onClose}>
@@ -110,24 +119,33 @@ export function FichasDrawer({ s: ps, onFicha, onClose }: { s: PublicState; onFi
           </button>
         </div>
         <div className="list">
-          {players.map((p) => (
-            <div key={p!.id} className="list-row">
-              <Photo src={p!.photo} name={p!.name} cls={p!.cls} size={40} />
-              <div className="grow" style={{ minWidth: 0 }}>
-                <div className="ellipsis" style={{ fontWeight: 600 }}>
-                  {p!.name} {p!.cabeca && <span className="star">★</span>}
-                </div>
-                <div className="row gap-s small muted">
-                  <ClassBadge cls={p!.cls} />
-                  {s.current?.playerId === p!.id && <span className="gold">em leilão</span>}
-                </div>
+          {groups.map((g) => (
+            <section key={g.cls || "sem"} className="col gap-s">
+              <div className="drawer-group">
+                <ClassBadge cls={g.cls} />
+                <span className="soft small">{g.cls ? CLS_TITLE[g.cls] : "Sem classe"}</span>
+                <span className="muted small">· {g.list.length}</span>
               </div>
-              <button className="btn btn-s" onClick={() => onFicha(p!.id)}>
-                <span className="row gap-s">
-                  <FichaIcon size={14} /> Ver ficha
-                </span>
-              </button>
-            </div>
+              {g.list.map((p) => {
+                const live = s.current?.playerId === p.id;
+                return (
+                  <div key={p.id} className={`list-row ${live ? "list-row-live" : ""}`}>
+                    {live ? <Photo src={p.photo} name={p.name} cls={p.cls} size={40} /> : <Photo name="?" cls={p.cls} size={40} />}
+                    <div className="grow" style={{ minWidth: 0 }}>
+                      <div className="ellipsis" style={{ fontWeight: 600 }}>
+                        {p.name} {p.cabeca && <span className="star">★</span>}
+                      </div>
+                      {live && <div className="small gold">em leilão agora</div>}
+                    </div>
+                    <button className="btn btn-s" onClick={() => onFicha(p.id)}>
+                      <span className="row gap-s">
+                        <FichaIcon size={14} /> Ver ficha
+                      </span>
+                    </button>
+                  </div>
+                );
+              })}
+            </section>
           ))}
           {!players.length && <p className="muted">Todo mundo já foi leiloado.</p>}
         </div>

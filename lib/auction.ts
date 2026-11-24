@@ -379,5 +379,8 @@ export function toPublic(s: State, admin: boolean) {
   const { pins: _pins, ...rest } = s;
   // Líderes e público não podem saber quem vem depois: a fila vai embaralhada.
   const queue = [...s.queue].sort(() => Math.random() - 0.5);
-  return { ...rest, queue };
+  // Foto só vai pra quem já entrou em leilão ou foi vendido (sem spoiler).
+  const shown = new Set([...(s.current ? [s.current.playerId] : []), ...s.sales.map((x) => x.playerId)]);
+  const players = s.players.map((p) => (shown.has(p.id) ? p : { ...p, photo: undefined }));
+  return { ...rest, queue, players };
 }
